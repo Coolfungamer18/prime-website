@@ -105,7 +105,7 @@ function openAdmin(){unlocked=true;route();const c=cfg.platforms||{};$("aDisc").
 sb.auth.getSession().then(({data})=>{if(data.session)openAdmin()});
 $("unlock").onclick=async()=>{$("lmsg").textContent="Logging in…";
  const{error}=await sb.auth.signInWithPassword({email:$("em").value.trim(),password:$("pw").value});
- if(error){$("lmsg").textContent="Wrong email or password.";return}$("pw").value="";await load();openAdmin()};
+ if(error){$("lmsg").textContent="Login failed: "+error.message;return}$("pw").value="";await load();openAdmin()};
 $("pw").onkeydown=e=>{if(e.key==="Enter")$("unlock").click()};
 $("save").onclick=async()=>{const m=$("amsg"),pl={};
  for(const k in P){const u=$("u_"+k).value.trim();if(u&&!ok(u)){m.textContent="Links must start with https://";return}
