@@ -91,6 +91,7 @@ footer .row{justify-content:center;margin:20px 0}
 .art{animation:up 1.1s .2s cubic-bezier(.2,.8,.2,1) backwards}
 #snd{position:fixed;left:14px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:21;width:48px;height:48px;border-radius:50%;border:4px solid var(--o);background:linear-gradient(#9d6bff,#6d28d9);color:#fff;font-size:22px;cursor:pointer;box-shadow:0 5px 0 #3b0f8c,0 8px 0 var(--o);transition:transform .1s}
 #snd:active{transform:translateY(4px);box-shadow:0 1px 0 #3b0f8c,0 3px 0 var(--o)}#snd.off{filter:grayscale(1);opacity:.8}
+a.btn:not([href]){filter:grayscale(.6);opacity:.7;pointer-events:none}.dl a.btn{display:block;text-align:center}
 </style></head><body>
 <div id="prog"></div><div id="bg"></div>
 <div id="ann" hidden></div>
@@ -161,7 +162,7 @@ const fmt=d=>new Date(d+"T12:00:00").toLocaleDateString(LG==="bn"?"bn-BD":LG,{ye
 const ok=u=>/^https:\/\//.test(u||"");
 function render(){const c=cfg.platforms||{};
  $("dls").innerHTML=Object.keys(P).map(k=>{const p=c[k]||{},has=ok(p.url);
- return `<div class="card dl${k===REC&&has?" rec":""}">${k===REC&&has?`<span class="badge">${tr("Recommended")}</span>`:""}<div class="ic">${P[k][0]}</div><h3>${P[k][1]}</h3><div class="meta">${tr(P[k][2])} · v${esc(p.version||"—")} · ${esc(p.size||"—")}</div>${has&&p.updated?`<div class="meta">🕒 ${tr("Updated")} ${fmt(p.updated)}</div>`:""}${k=="ios"&&ok(p.guide)?`<a class="meta" href="${esc(p.guide)}" target="_blank" rel="noopener">iOS install guide</a>`:""}<button class="btn ${has?"red":"ghost"}" data-k="${k}" ${has?"":"disabled"}>${has?"DOWNLOAD":loaded?"COMING SOON":"…"}</button></div>`}).join("");
+ return `<div class="card dl${k===REC&&has?" rec":""}">${k===REC&&has?`<span class="badge">${tr("Recommended")}</span>`:""}<div class="ic">${P[k][0]}</div><h3>${P[k][1]}</h3><div class="meta">${tr(P[k][2])} · v${esc(p.version||"—")} · ${esc(p.size||"—")}</div>${has&&p.updated?`<div class="meta">🕒 ${tr("Updated")} ${fmt(p.updated)}</div>`:""}${k=="ios"&&ok(p.guide)?`<a class="meta" href="${esc(p.guide)}" target="_blank" rel="noopener">iOS install guide</a>`:""}<a class="btn ${has?"red":"ghost"}" data-k="${k}" ${has?`href="${esc(p.url)}" target="_blank" rel="noopener"`:`aria-disabled="true"`}>${has?"DOWNLOAD":loaded?"COMING SOON":"…"}</a></div>`}).join("");
  if(ok(cfg.discord)){$("discord").href=cfg.discord;$("fdisc").href=cfg.discord;$("jdisc").href=cfg.discord}
  const ls=Object.keys(c).map(k=>c[k]).filter(p=>p&&ok(p.url)&&p.version&&p.updated).sort((a,b)=>b.updated.localeCompare(a.updated))[0],an=$("ann");let dis=false;try{dis=sessionStorage.getItem("ann")==="1"}catch(e){}
  if(ls&&!dis){an.hidden=false;an.innerHTML=`🔥 ${esc(tr("New version available"))}: v${esc(ls.version)} · ${esc(fmt(ls.updated))} <a href="#download">${esc(tr("Download"))}</a><button aria-label="Close">×</button>`;an.querySelector("button").onclick=()=>{an.hidden=true;try{sessionStorage.setItem("ann","1")}catch(e){}}}else an.hidden=true}
@@ -169,8 +170,9 @@ render();
 async function load(){const{data,error}=await sb.from("config").select("data").eq("id",1).single();cfg=(data&&data.data)||{};loaded=true;if(error&&error.code!=="PGRST116")$("msg").textContent="Couldn’t load downloads. Please refresh.";render()}
 async function count(){const{data}=await sb.from("downloads").select("count").eq("id",1).single();$("total").textContent=$("total2").textContent=((data&&data.count)||0).toLocaleString()}
 const boot=Promise.allSettled([load(),count()]);
-$("dls").onclick=e=>{const k=e.target.dataset&&e.target.dataset.k;if(!k)return;const p=(cfg.platforms||{})[k]||{};if(!ok(p.url))return;
- confetti(e);SFX.win();if(!seen(k))sb.rpc("add_download").then(count);$("msg").textContent=tr("Download starting…");setTimeout(()=>{location.href=p.url},150)};
+$("dls").onclick=e=>{const b=e.target.closest("[data-k]");if(!b||!b.getAttribute("href"))return;const k=b.dataset.k;
+ try{confetti({target:b});SFX.win()}catch(x){}
+ try{if(!seen(k))sb.rpc("add_download").then(count)}catch(x){}$("msg").textContent=tr("Download starting…")};
 function route(){const on=location.hash==="#admin-panel";$("lock").style.display=on&&!unlocked?"block":"none";$("admin").style.display=on&&unlocked?"block":"none";if(on)$("lock").scrollIntoView()}
 let unlocked=false;addEventListener("hashchange",route);route();
 function openAdmin(){unlocked=true;route();const c=cfg.platforms||{};$("aDisc").value=cfg.discord||"";
@@ -182,7 +184,7 @@ $("unlock").onclick=async()=>{$("lmsg").textContent="Logging in…";
  if(error){$("lmsg").textContent="Login failed: "+error.message;return}$("pw").value="";await load();openAdmin()};
 $("pw").onkeydown=e=>{if(e.key==="Enter")$("unlock").click()};
 $("save").onclick=async()=>{const m=$("amsg"),pl={};
- for(const k in P){const u=$("u_"+k).value.trim();if(u&&!ok(u)){m.textContent="Links must start with https://";return}
+ for(const k in P){let u=$("u_"+k).value.trim().replace(/^http:\/\//i,"https://");if(u&&!/^https:\/\//i.test(u))u="https://"+u;$("u_"+k).value=u;
   {const pv=(cfg.platforms||{})[k]||{},nv=$("v_"+k).value.trim().replace(/^v/i,"");pl[k]={version:nv,url:u,size:$("s_"+k).value.trim(),updated:(pv.version!==nv||pv.url!==u||!pv.updated)?new Date().toLocaleDateString("en-CA"):pv.updated}};if(k=="ios")pl[k].guide=$("g_ios").value.trim()}
  m.textContent="Saving…";const{error}=await sb.from("config").update({data:{discord:$("aDisc").value.trim(),platforms:pl}}).eq("id",1);
  if(error){m.textContent="Save failed: "+error.message;return}m.textContent="Saved ✓";load()};
