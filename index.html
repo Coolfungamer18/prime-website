@@ -92,6 +92,7 @@ footer .row{justify-content:center;margin:20px 0}
 #snd{position:fixed;left:14px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:21;width:48px;height:48px;border-radius:50%;border:4px solid var(--o);background:linear-gradient(#ff9d4d,#c2410c);color:#fff;font-size:22px;cursor:pointer;box-shadow:0 5px 0 #7c2d12,0 8px 0 var(--o);transition:transform .1s}
 #snd:active{transform:translateY(4px);box-shadow:0 1px 0 #7c2d12,0 3px 0 var(--o)}#snd.off{filter:grayscale(1);opacity:.8}
 a.btn:not([href]){filter:grayscale(.6);opacity:.7;pointer-events:none}.dl a.btn{display:block;text-align:center}
+#vm{position:fixed;inset:0;z-index:70;display:grid;place-items:center;background:#000a;backdrop-filter:blur(6px);padding:20px}#vm[hidden]{display:none}#vm .card{max-width:380px;width:100%;text-align:center}#ts,#lts{display:flex;justify-content:center;margin:14px 0;min-height:65px}
 </style></head><body>
 <div id="prog"></div><div id="bg"></div>
 <div id="ann" hidden></div>
@@ -116,13 +117,15 @@ a.btn:not([href]){filter:grayscale(.6);opacity:.7;pointer-events:none}.dl a.btn{
 <section id="download"><div class="w"><h2>Download</h2><p class="sub">Pick your platform. Download counts are real button clicks.</p><div class="grid" id="dls"></div><p id="msg"></p></div></section>
 <section><div class="w"><div class="join"><div><h2>Join the Community</h2><p>Chat with players, find tournaments and get help from the team.</p></div><a class="btn red" id="jdisc" href="https://discord.gg/NDpUZtktSM" target="_blank" rel="noopener">Join Discord</a></div></div></section>
 <section id="faq"><div class="w"><h2>Help &amp; FAQ</h2><p class="sub">Stuck? Start here.</p><div id="faqs"></div></div></section>
-<div class="w"><div class="card" id="lock"><h3>🔒 Admin login</h3><p id="lmsg">Log in with your admin account.</p><input type="email" id="em" placeholder="Email" autocomplete="username"><input type="password" id="pw" placeholder="Password" autocomplete="current-password"><button class="btn red" id="unlock">LOG IN</button></div>
+<div class="w"><div class="card" id="lock"><h3>🔒 Admin login</h3><p id="lmsg">Log in with your admin account.</p><input type="email" id="em" placeholder="Email" autocomplete="username"><input type="password" id="pw" placeholder="Password" autocomplete="current-password"><div id="lts"></div><button class="btn red" id="unlock">LOG IN</button></div>
 <div class="card" id="admin"><h3>Admin panel</h3><label>Discord invite link</label><input id="aDisc" placeholder="https://discord.gg/..."><div id="aPl"></div><button class="btn red" id="save">SAVE CHANGES</button> <button class="btn ghost" id="logout">LOG OUT</button><p id="amsg"></p></div></div>
 </main>
 <button id="snd" aria-label="Sound" aria-pressed="true">🔊</button>
+<div id="vm" hidden role="dialog" aria-modal="true"><div class="card"><h3>Verify you’re human</h3><p id="vmsg">Quick check before your download starts.</p><div id="ts"></div><button class="btn ghost sm" id="vx">Cancel</button></div></div>
 <a class="btn red" id="fab" href="#download"><span>⬇</span> <span>Download</span></a>
 <footer><div class="w"><img data-l alt="Stumble Clash"><div class="row"><a class="btn ghost sm" id="fdisc" href="https://discord.gg/NDpUZtktSM" target="_blank" rel="noopener">Join Discord</a><a class="btn ghost sm" href="#top" aria-label="Back to top">↑</a></div><p>Ranked · Tournaments · Help · FAQ</p><p>Stumble Clash is an unofficial fan project. All trademarks belong to their respective owners. © 2026 Stumble Clash Team.</p></div></footer>
 <script>document.querySelectorAll("img[data-l]").forEach(e=>e.src=document.querySelector("nav img").src)</script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
@@ -145,11 +148,16 @@ T.pt.push("Atualizado em","Recomendado","Nova versão disponível","Junte-se à 
 T.es.push("Actualizado el","Recomendado","Nueva versión disponible","Únete a la Comunidad","Chatea con jugadores, encuentra torneos y recibe ayuda del equipo.","Idiomas","Plataformas");
 T.nl.push("Bijgewerkt op","Aanbevolen","Nieuwe versie beschikbaar","Word Lid van de Community","Chat met spelers, vind toernooien en krijg hulp van het team.","Talen","Platforms");
 T.bn.push("আপডেট:","প্রস্তাবিত","নতুন ভার্সন এসেছে","কমিউনিটিতে যোগ দিন","খেলোয়াড়দের সাথে চ্যাট করুন, টুর্নামেন্ট খুঁজুন এবং টিমের সাহায্য নিন।","ভাষা","প্ল্যাটফর্ম");
+E.push("Verify you’re human","Quick check before your download starts.","Cancel");
+T.pt.push("Verifique que você é humano","Uma verificação rápida antes de iniciar o download.","Cancelar");
+T.es.push("Verifica que eres humano","Una comprobación rápida antes de empezar la descarga.","Cancelar");
+T.nl.push("Bevestig dat je een mens bent","Een snelle controle voordat je download start.","Annuleren");
+T.bn.push("আপনি মানুষ কি না যাচাই করুন","ডাউনলোড শুরুর আগে একটি দ্রুত যাচাই।","বাতিল");
 let LG="en";const M={};
 function tr(s){const a=M[LG],v=a&&a[N(s)];return v?(s===s.toUpperCase()&&/[A-Z]/.test(s)?v.toUpperCase():v):s}
 Object.keys(T).forEach(l=>{M[l]={};E.forEach((e,i)=>{M[l][N(e)]=T[l][i]})});
 const io="IntersectionObserver"in window?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}}),{threshold:.1}):null;
-function reveal(){if(!io)return;document.querySelectorAll(".card:not(.rv)").forEach(c=>{if(!c.closest("#lock,#admin")){c.classList.add("rv");io.observe(c)}})}
+function reveal(){if(!io)return;document.querySelectorAll(".card:not(.rv)").forEach(c=>{if(!c.closest("#lock,#admin,#vm")){c.classList.add("rv");io.observe(c)}})}
 function apply(){const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement.closest("select,script,style,#admin,#lock")||!n.nodeValue.trim()?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT}),ns=[];
  while(w.nextNode())ns.push(w.currentNode);
  ns.forEach(n=>{if(n._o===undefined)n._o=n.nodeValue;const m=n._o.match(/^(\s*)([\s\S]*?)(\s*)$/);n.nodeValue=m[1]+tr(m[2])+m[3]});document.documentElement.lang=LG;reveal()}
@@ -157,12 +165,20 @@ function apply(){const w=document.createTreeWalker(document.body,NodeFilter.SHOW
 const SUPABASE_URL="https://ybojfocrreapvumvyvfa.supabase.co", SUPABASE_KEY="sb_publishable_Sg-h5Qq-hD1OYfq4HI8T2Q_3i4OYkVU";
 // ===========================================
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+// ====== CLOUDFLARE TURNSTILE SITE KEY (leave as is to turn verification off) ======
+const TS_KEY="YOUR-TURNSTILE-SITE-KEY",TS_ON=!/^YOUR/.test(TS_KEY);
+let human=false,LTOK="",LW=null;try{human=sessionStorage.getItem("human")==="1"}catch(e){}
+function onTS(fn){if(window.turnstile)fn();else{const iv=setInterval(()=>{if(window.turnstile){clearInterval(iv);fn()}},200)}}
+function verify(){return new Promise((res,rej)=>{if(!TS_ON||human)return res();const vm=$("vm");vm.hidden=false;$("ts").innerHTML="";
+ $("vx").onclick=()=>{vm.hidden=true;rej()};
+ onTS(()=>window.turnstile.render("#ts",{sitekey:TS_KEY,theme:"dark",callback:()=>{human=true;try{sessionStorage.setItem("human","1")}catch(e){}vm.hidden=true;res()},"error-callback":()=>{$("vmsg").textContent="Verification failed. Please try again."}}))})}
+function lockTS(){if(!TS_ON||LW!==null)return;LW=window.turnstile.render("#lts",{sitekey:TS_KEY,theme:"dark",callback:t=>{LTOK=t},"expired-callback":()=>{LTOK=""}})}
 let cfg={},loaded=false;const UA=navigator.userAgent,REC=/iPhone|iPad|iPod/.test(UA)?"ios":/Android/.test(UA)?"android":"pc";
 const fmt=d=>new Date(d+"T12:00:00").toLocaleDateString(LG==="bn"?"bn-BD":LG,{year:"numeric",month:"short",day:"numeric"});
 const ok=u=>/^https:\/\//.test(u||"");
 function render(){const c=cfg.platforms||{};
  $("dls").innerHTML=Object.keys(P).map(k=>{const p=c[k]||{},has=ok(p.url);
- return `<div class="card dl${k===REC&&has?" rec":""}">${k===REC&&has?`<span class="badge">${tr("Recommended")}</span>`:""}<div class="ic">${P[k][0]}</div><h3>${P[k][1]}</h3><div class="meta">${tr(P[k][2])} · v${esc(p.version||"—")} · ${esc(p.size||"—")}</div>${has&&p.updated?`<div class="meta">🕒 ${tr("Updated")} ${fmt(p.updated)}</div>`:""}${k=="ios"&&ok(p.guide)?`<a class="meta" href="${esc(p.guide)}" target="_blank" rel="noopener">iOS install guide</a>`:""}<a class="btn ${has?"red":"ghost"}" data-k="${k}" ${has?`href="${esc(p.url)}" target="_blank" rel="noopener"`:`aria-disabled="true"`}>${has?"DOWNLOAD":loaded?"COMING SOON":"…"}</a></div>`}).join("");
+ return `<div class="card dl${k===REC&&has?" rec":""}">${k===REC&&has?`<span class="badge">${tr("Recommended")}</span>`:""}<div class="ic">${P[k][0]}</div><h3>${P[k][1]}</h3><div class="meta">${tr(P[k][2])} · v${esc(p.version||"—")} · ${esc(p.size||"—")}</div>${has&&p.updated?`<div class="meta">🕒 ${tr("Updated")} ${fmt(p.updated)}</div>`:""}${k=="ios"&&ok(p.guide)?`<a class="meta" href="${esc(p.guide)}" target="_blank" rel="noopener">iOS install guide</a>`:""}<a class="btn ${has?"red":"ghost"}" data-k="${k}" ${has?(TS_ON?`href="#download" data-u="${esc(p.url)}"`:`href="${esc(p.url)}" target="_blank" rel="noopener"`):`aria-disabled="true"`}>${has?"DOWNLOAD":loaded?"COMING SOON":"…"}</a></div>`}).join("");
  if(ok(cfg.discord)){$("discord").href=cfg.discord;$("fdisc").href=cfg.discord;$("jdisc").href=cfg.discord}
  const ls=Object.keys(c).map(k=>c[k]).filter(p=>p&&ok(p.url)&&p.version&&p.updated).sort((a,b)=>b.updated.localeCompare(a.updated))[0],an=$("ann");let dis=false;try{dis=sessionStorage.getItem("ann")==="1"}catch(e){}
  if(ls&&!dis){an.hidden=false;an.innerHTML=`🔥 ${esc(tr("New version available"))}: v${esc(ls.version)} · ${esc(fmt(ls.updated))} <a href="#download">${esc(tr("Download"))}</a><button aria-label="Close">×</button>`;an.querySelector("button").onclick=()=>{an.hidden=true;try{sessionStorage.setItem("ann","1")}catch(e){}}}else an.hidden=true}
@@ -170,18 +186,22 @@ render();
 async function load(){const{data,error}=await sb.from("config").select("data").eq("id",1).single();cfg=(data&&data.data)||{};loaded=true;if(error&&error.code!=="PGRST116")$("msg").textContent="Couldn’t load downloads. Please refresh.";render()}
 async function count(){const{data}=await sb.from("downloads").select("count").eq("id",1).single();$("total").textContent=$("total2").textContent=((data&&data.count)||0).toLocaleString()}
 const boot=Promise.allSettled([load(),count()]);
-$("dls").onclick=e=>{const b=e.target.closest("[data-k]");if(!b||!b.getAttribute("href"))return;const k=b.dataset.k;
+$("dls").onclick=async e=>{const b=e.target.closest("[data-k]");if(!b||!b.getAttribute("href"))return;const k=b.dataset.k,u=b.dataset.u;
+ if(u)e.preventDefault();
+ if(u){try{await verify()}catch(x){return}}
  try{confetti({target:b});SFX.win()}catch(x){}
- try{if(!seen(k))sb.rpc("add_download").then(count)}catch(x){}$("msg").textContent=tr("Download starting…")};
-function route(){const on=location.hash==="#admin-panel";$("lock").style.display=on&&!unlocked?"block":"none";$("admin").style.display=on&&unlocked?"block":"none";if(on)$("lock").scrollIntoView()}
+ try{if(!seen(k))await Promise.race([sb.rpc("add_download").then(count),new Promise(r=>setTimeout(r,1500))])}catch(x){}
+ $("msg").textContent=tr("Download starting…");if(u)location.href=u};
+function route(){const on=location.hash==="#admin-panel";$("lock").style.display=on&&!unlocked?"block":"none";$("admin").style.display=on&&unlocked?"block":"none";if(on)$("lock").scrollIntoView();if(on&&!unlocked&&TS_ON)onTS(lockTS)}
 let unlocked=false;addEventListener("hashchange",route);route();
 function openAdmin(){unlocked=true;route();const c=cfg.platforms||{};$("aDisc").value=cfg.discord||"";
  $("aPl").innerHTML=Object.keys(P).map(k=>`<div class="pl"><b>${P[k][1]}</b><label>Version</label><input id="v_${k}"><label>Download link (GitHub Release URL)</label><input id="u_${k}"><label>File size (e.g. 210 MB)</label><input id="s_${k}">${k=="ios"?`<label>iOS guide link</label><input id="g_ios">`:""}</div>`).join("");
  for(const k in P){const p=c[k]||{};$("v_"+k).value=p.version||"";$("u_"+k).value=p.url||"";$("s_"+k).value=p.size||"";if(k=="ios")$("g_ios").value=p.guide||""}}
 sb.auth.getSession().then(({data})=>{if(data.session)openAdmin()});
 $("unlock").onclick=async()=>{$("lmsg").textContent="Logging in…";
- const{error}=await sb.auth.signInWithPassword({email:$("em").value.trim(),password:$("pw").value});
- if(error){$("lmsg").textContent="Login failed: "+error.message;return}$("pw").value="";await load();openAdmin()};
+ if(TS_ON&&!LTOK){$("lmsg").textContent="Please complete the verification first.";return}
+ const{error}=await sb.auth.signInWithPassword({email:$("em").value.trim(),password:$("pw").value,options:{captchaToken:LTOK}});
+ if(error){$("lmsg").textContent="Login failed: "+error.message;try{if(LW!==null)turnstile.reset(LW)}catch(x){}LTOK="";return}$("pw").value="";await load();openAdmin()};
 $("pw").onkeydown=e=>{if(e.key==="Enter")$("unlock").click()};
 $("save").onclick=async()=>{const m=$("amsg"),pl={};
  for(const k in P){let u=$("u_"+k).value.trim().replace(/^http:\/\//i,"https://");if(u&&!/^https:\/\//i.test(u))u="https://"+u;$("u_"+k).value=u;
